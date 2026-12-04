@@ -88,7 +88,7 @@ function render(d) {
 
   const kpis = el('div', { className: 'kpis' },
     el('div', { className: 'kpi' }, el('div', { className: 'l', textContent: '응답' }), el('div', { className: 'v', textContent: `${fmt(d.n)}명` }), el('div', { className: 's', textContent: rate !== null ? `대상 ${fmt(d.headcount)}명 중 ${rate}%` : '대상 인원 미입력' })),
-    el('div', { className: 'kpi' }, el('div', { className: 'l', textContent: '반복 업무에 쓰는 시간' }), el('div', { className: 'v', textContent: `주 ${fmt(d.totalWeeklyHours)}시간` }), el('div', { className: 's', textContent: '응답자가 고른 업무 합계' })),
+    el('div', { className: 'kpi' }, el('div', { className: 'l', textContent: '반복 업무에 쓰는 시간(주당)' }), el('div', { className: 'v', textContent: `${fmt(Math.round(d.totalWeeklyHours))}시간` }), el('div', { className: 's', textContent: '응답자가 고른 업무 합계' })),
     el('div', { className: 'kpi' }, el('div', { className: 'l', textContent: '한 달 예상 절감(추정)' }), saveV, saveS, ratio),
     el('div', { className: 'kpi' }, el('div', { className: 'l', textContent: 'AI를 매주 이상 쓰는 사람' }), el('div', { className: 'v', textContent: `${Math.round((d.aiUse[2].n + d.aiUse[3].n) / d.n * 100)}%` }), el('div', { className: 's', textContent: `안 쓰거나 가끔 ${Math.round((d.aiUse[0].n + d.aiUse[1].n) / d.n * 100)}%` })),
   );

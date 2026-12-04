@@ -115,14 +115,24 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-sp
 footer { padding: 28px 0 40px; color: var(--sub); font-size: 13px; border-top: 1px solid var(--line); }
 
 @media print {
-  @page { size: A4; margin: 14mm; }
-  body { background: #fff; font-size: 11.5pt; }
+  @page { size: A4; margin: 13mm; }
+  body { background: #fff; font-size: 10.5pt; line-height: 1.45; }
   .no-print, header.top, footer.site { display: none !important; }
   .wrap { max-width: none; padding: 0; }
-  .rsec { break-inside: avoid; padding: 12px 0; }
-  .kpi, .card { border-color: #bbb; }
-  .cta { background: #fff; color: #000; border: 1.5px solid #000; }
-  .cta h2 { color: #000; } .cta p { color: #333; }
-  .bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  td.cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  h1 { font-size: 22pt; margin-bottom: 6px; }
+  h2 { font-size: 13.5pt; margin-bottom: 6px; }
+  .report-head { padding: 0 0 4px; }
+  .rsec { padding: 9px 0; }
+  th, td { padding: 4px 8px; }
+  .tablewrap { overflow: visible; }
+  .tablewrap table { min-width: 0; }
+  .kpi { padding: 9px 11px; border-color: #bbb; }
+  .kpi .v { font-size: 17pt; }
+  .barrow { margin: 3px 0; }
+  .course { margin: 8px 0; }
+  tr, .kpis, .course, .cta, .barrow { break-inside: avoid; }
+  h2 { break-after: avoid; }
+  .cta { background: #fff; color: #000; border: 1.5px solid #000; padding: 16px; }
+  .cta h2 { color: #000; } .cta p { color: #333; margin-bottom: 10px; }
+  .bar, td.cell, .btn.primary { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
