@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AI 업무 수요조사 결과 보고서</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23254ef0%27/%3E%3Cpath d=%27M8 22V10h4v12zm6 0V14h4v8zm6 0v-5h4v5z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/">에이전엘<small>AI 업무 수요조사</small></a>
+  <a class="toplink" href="/">새 조사 만들기</a>
+</div></header>
+
+<div class="toolbar no-print" id="toolbar" hidden><div class="wrap row">
+  <button class="btn small primary" type="button" id="print">보고서 인쇄, PDF 저장</button>
+  <button class="btn small" type="button" id="copyS">응답 링크 복사</button>
+  <button class="btn small" type="button" id="refresh">새로 고침</button>
+  <span style="flex:1"></span>
+  <button class="btn small" type="button" id="close">응답 마감</button>
+  <button class="btn small danger" type="button" id="del">조사 삭제</button>
+</div></div>
+
+<main class="wrap" id="main">
+  <section id="state"><p class="muted" id="stateMsg">불러오는 중입니다.</p></section>
+</main>
+
+<footer class="site"><div class="wrap">
+  에이전엘 AI 업무 수요조사. <a href="https://agenaile.com/" target="_blank" rel="noopener">agenaile.com</a>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const id = location.pathname.split('/').filter(Boolean)[1] || '';
+const token = location.hash.slice(1);
+const isDemo = id === 'demo';
+const sLink = `${location.origin}/s/${id}`;
+const headers = { 'x-admin-token': token, 'content-type': 'application/json' };
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter((k) => k !== null && k !== undefined)); return n; };
+const fmt = (n) => Number(n).toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+const post = (action, body) => fetch(`/api/results/${id}/${action}`, { method: 'POST', headers, body: JSON.stringify(body || {}) });
+
+function sec(title, ...kids) { return el('div', { className: 'rsec' }, el('h2', { textContent: title }), ...kids); }
+function barRows(items, total) {
+  const max = Math.max(1, ...items.map((i) => i.n));
+  return el('div', {}, ...items.map((i) => {
+    const bar = el('div', { className: 'bar' }); bar.style.width = (i.n / max * 100) + '%';
+    return el('div', { className: 'barrow' }, el('span', { textContent: i.label }), el('div', {}, bar), el('span', { className: 'n', textContent: `${i.n}명 ${Math.round(i.n / total * 100)}%` }));
+  }));
+}
+
+function renderWaiting(d) {
+  const box = el('section', {},
+    el('div', { className: 'eyebrow', textContent: '응답을 모으는 중' }),
+    el('h1', { textContent: `지금까지 ${d.n}명이 답했습니다` }),
+    el('p', { className: 'lead', textContent: `누가 답했는지 짐작할 수 없도록, 응답이 ${d.minGroup}명 이상 모이면 결과가 보입니다.` }),
+    el('h3', { textContent: '직원에게 보낼 응답 링크' }),
+    el('div', { className: 'linkbox' }, el('code', { textContent: sLink })),
+    el('div', { className: 'qr', id: 'qrbox' }),
+  );
+  box.querySelector('#qrbox').style.margin = '12px 0';
+  $('main').replaceChildren(box);
+  if (window.QRCode) new QRCode($('qrbox'), { text: sLink, width: 148, height: 148 });
+}
+
+function render(d) {
+  const main = $('main');
+  const date = new Date().toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+  const rate = d.headcount ? Math.round(d.n / d.headcount * 100) : null;
+  const top3 = d.topTasks.slice(0, 3).map((t) => t.name).join(', ');
+
+  const head = el('div', { className: 'report-head' },
+    el('div', { className: 'eyebrow', textContent: 'AI 업무 수요조사 결과 보고서' }),
+    el('h1', {}, '우리 조직은 어떤 일부터 AI로 줄일 수 있나', d.demo ? el('span', { className: 'demo-flag', textContent: '가짜 예시' }) : null),
+    el('p', { className: 'meta', textContent: `${date} 기준, ${[d.industry, d.size].filter(Boolean).join(', ')}${d.demo ? '. 실제 회사가 아닌 예시 데이터입니다.' : ''}` }),
+  );
+
+  // 절감 시간: 상위 10개 업무 시간 × 줄일 비율 × 4.33주
+  const ratio = el('input', { type: 'range', min: 10, max: 50, step: 5, value: 30, className: 'no-print' });
+  ratio.style.width = '100%'; ratio.style.maxWidth = '160px'; ratio.setAttribute('aria-label', '자동화로 줄일 비율');
+  const saveV = el('div', { className: 'v' });
+  const saveS = el('div', { className: 's' });
+  const calc = () => { saveV.textContent = `${fmt(Math.round(d.top10WeeklyHours * ratio.value / 100 * 4.33))}시간`; saveS.textContent = `상위 10개 업무의 ${ratio.value}%를 줄인다고 가정`; };
+  ratio.addEventListener('input', calc); calc();
+
+  const kpis = el('div', { className: 'kpis' },
+    el('div', { className: 'kpi' }, el('div', { className: 'l', textContent: '응답' }), el('div', { className: 'v', textContent: `${fmt(d.n)}명` }), el('div', { className: 's', textContent: rate !== null ? `대상 ${fmt(d.headcount)}명 중 ${rate}%` : '대상 인원 미입력' })),
+    el('div', { className: 'kpi' }, el('div', { className: 'l', textContent: '반복 업무에 쓰는 시간' }), el('div', { className: 'v', textContent: `주 ${fmt(d.totalWeeklyHours)}시간` }), el('div', { className: 's', textContent: '응답자가 고른 업무 합계' })),
+    el('div', { className: 'kpi' }, el('div', { className: 'l', textContent: '한 달 예상 절감(추정)' }), saveV, saveS, ratio),
+    el('div', { className: 'kpi' }, el('div', { className: 'l', textContent: 'AI를 매주 이상 쓰는 사람' }), el('div', { className: 'v', textContent: `${Math.round((d.aiUse[2].n + d.aiUse[3].n) / d.n * 100)}%` }), el('div', { className: 's', textContent: `안 쓰거나 가끔 ${Math.round((d.aiUse[0].n + d.aiUse[1].n) / d.n * 100)}%` })),
+  );
+  const summary = sec('요약',
+    el('ul', { className: 'plain' },
+      el('li', { textContent: `${d.n}명이 답했고, 시간이 가장 많이 드는 일은 ${top3}입니다.` }),
+      el('li', { textContent: `먼저 바꿀 업무 10개에 주 ${fmt(d.top10WeeklyHours)}시간이 들어갑니다.` }),
+      el('li', { textContent: d.worries[0] && d.worries[0].n ? `가장 큰 걱정은 「${d.worries[0].label}」입니다(${d.worries[0].n}명).` : '걱정으로 고른 항목이 없습니다.' }),
+    ),
+    kpis,
+  );
+  summary.querySelector('.kpis').style.marginTop = '16px';
+
+  // 먼저 바꿀 업무
+  const maxScore = Math.max(1, ...d.topTasks.map((t) => t.score));
+  const tb = el('tbody');
+  d.topTasks.forEach((t, i) => {
+    const bar = el('div', { className: 'bar' }); bar.style.width = (t.score / maxScore * 100) + '%';
+    tb.append(el('tr', {}, el('td', { className: 'num', textContent: i + 1 }), el('td', {}, el('strong', { textContent: t.name }), el('div', { className: 'muted', textContent: t.cat })), el('td', { className: 'num', textContent: `${t.people}명` }), el('td', { className: 'num', textContent: `${fmt(t.weeklyHours)}시간` }), el('td', {}, bar), el('td', { className: 'num', textContent: fmt(t.score) })));
+  });
+  const tasks = sec('먼저 바꿀 업무 10개',
+    el('div', { className: 'tablewrap' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', { className: 'num', textContent: '순위' }), el('th', { textContent: '업무' }), el('th', { className: 'num', textContent: '해당 인원' }), el('th', { className: 'num', textContent: '주당 합계' }), el('th', { textContent: '우선순위' }), el('th', { className: 'num', textContent: '점수' }))), tb)),
+    el('p', { className: 'muted', textContent: '점수 = 주당 횟수 × 1회 시간(분) × 규칙 점수 ÷ 5. 자주 하고, 오래 걸리고, 매번 같은 방식일수록 높습니다.' }),
+  );
+
+  // 부서별 지도
+  const maxH = Math.max(1, ...d.heatmap.rows.flatMap((r) => r.hours));
+  const hb = el('tbody');
+  for (const r of d.heatmap.rows) {
+    const tr = el('tr', {}, el('td', {}, el('strong', { textContent: r.dept }), el('span', { className: 'muted', textContent: ` ${r.n}명` })));
+    r.hours.forEach((h) => { const td = el('td', { className: 'cell', textContent: h ? fmt(h) : '' }); const a = h / maxH; td.style.background = `rgba(37,78,240,${(a * 0.85).toFixed(2)})`; if (a > 0.55) td.style.color = '#fff'; tr.append(td); });
+    hb.append(tr);
+  }
+  const heat = sec('부서별 업무 지도',
+    el('div', { className: 'tablewrap' }, el('table', { className: 'heat' }, el('thead', {}, el('tr', {}, el('th', { textContent: '부서' }), ...d.heatmap.cats.map((c) => el('th', { textContent: c })))), hb)),
+    el('p', { className: 'muted', textContent: `숫자는 주당 시간 합계입니다. 색이 진할수록 그 부서에서 시간이 많이 드는 일입니다. 응답이 ${d.minGroup}명 미만인 부서는 합쳐서 보여 줍니다.` }),
+  );
+
+  const people = sec('응답자와 걱정',
+    el('div', { className: 'grid2' },
+      el('div', {}, el('h3', { textContent: '지금 AI를 쓰는 정도' }), barRows(d.aiUse, d.n)),
+      el('div', {}, el('h3', { textContent: 'AI를 쓸 때 걱정되는 점' }), barRows(d.worries, d.n)),
+    ),
+  );
+
+  const courses = sec('권장 교육 구성',
+    ...d.courses.map((c) => el('div', { className: 'course' + (c.pre ? ' pre' : '') }, el('div', {}, el('span', { className: 't', textContent: c.title }), c.hours ? el('span', { className: 'h', textContent: c.hours }) : null), el('div', { className: 'muted', textContent: c.why }))),
+    el('p', { className: 'muted', textContent: '응답에서 나온 업무를 실습 주제로 삼는 구성 예시입니다. 실제 과정은 인원, 일정, 사내 도구에 맞춰 조정합니다.' }),
+  );
+
+  const wishes = d.wishes.length ? sec('교육에 바라는 점', el('ul', { className: 'plain' }, ...d.wishes.map((w) => el('li', { textContent: w }))), el('p', { className: 'muted', textContent: '순서를 섞어 보여 줍니다. 30개까지만 나옵니다.' })) : null;
+
+  const method = sec('읽는 법과 한계',
+    el('ul', { className: 'plain muted' },
+      el('li', { textContent: '모든 시간은 응답자가 스스로 답한 값이라 추정입니다. 실제 측정값이 아닙니다.' }),
+      el('li', { textContent: '예상 절감 시간 = 상위 10개 업무의 주당 시간 × 줄일 비율 × 4.33주. 줄일 비율은 가정이며 금액으로 바꾸지 않았습니다.' }),
+      el('li', { textContent: '한 사람이 업무를 3개까지만 골랐기 때문에 전체 업무 시간이 아닙니다.' }),
+      el('li', { textContent: '개인별 점수나 평가는 만들지 않습니다.' }),
+    ),
+  );
+
+  const ctaBtn = el('a', { className: 'btn primary', href: 'https://agenaile.com/#contact', target: '_blank', rel: 'noopener', textContent: '에이전엘에 교육 제안 요청하기' });
+  ctaBtn.addEventListener('click', () => { post('event', { type: 'cta' }).catch(() => {}); });
+  const cta = el('div', { className: 'cta' },
+    el('h2', { textContent: '이 결과로 교육 제안 받기' }),
+    el('p', { textContent: '위 업무를 실습 주제로 한 교육 구성과 일정을 제안해 드립니다. 문의할 때 이 결과 주소를 알려 주시면 그때부터 에이전엘이 결과를 봅니다.' }),
+    ctaBtn,
+  );
+  const ctaWrap = el('div', { className: 'rsec' }, cta);
+
+  main.replaceChildren(head, summary, tasks, heat, people, courses, ...(wishes ? [wishes] : []), method, ctaWrap);
+  if (d.deleteOn) main.append(el('p', { className: 'muted no-print', textContent: `이 조사와 응답은 ${new Date(d.deleteOn).toLocaleDateString('ko-KR')}에 자동으로 지워집니다.${d.closed ? ' 지금은 마감된 상태입니다.' : ''}` }));
+}
+
+async function load() {
+  try {
+    const res = await fetch(`/api/results/${id}`, { headers });
+    const d = await res.json();
+    if (!res.ok) { $('stateMsg').textContent = '결과 주소가 올바르지 않습니다. 조사를 만들 때 받은 주소 전체를 그대로 열어 주세요.'; return; }
+    $('toolbar').hidden = false;
+    if (isDemo) for (const b of ['close', 'del', 'refresh', 'copyS']) $(b).hidden = true;
+    if (d.closed && !isDemo) $('close').hidden = true;
+    if (d.ready) render(d); else renderWaiting(d);
+  } catch { $('stateMsg').textContent = '불러오지 못했습니다. 새로 고침해 주세요.'; }
+}
+
+$('print').addEventListener('click', () => { post('event', { type: 'print' }).catch(() => {}); window.print(); });
+$('refresh').addEventListener('click', load);
+$('copyS').addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(sLink); e.target.textContent = '복사됨'; } catch { e.target.textContent = sLink; } setTimeout(() => (e.target.textContent = '응답 링크 복사'), 1800); });
+// 마감과 삭제는 한 번 더 눌러야 실행된다
+function twoStep(btn, label, run) {
+  let armed = false;
+  btn.addEventListener('click', async () => {
+    if (!armed) { armed = true; btn.textContent = '한 번 더 누르면 ' + label; setTimeout(() => { armed = false; btn.textContent = btn.dataset.label; }, 4000); return; }
+    btn.disabled = true; await run();
+  });
+  btn.dataset.label = btn.textContent;
+}
+twoStep($('close'), '마감', async () => { await post('close'); location.reload(); });
+twoStep($('del'), '삭제(되돌릴 수 없음)', async () => { await post('delete'); $('toolbar').hidden = true; $('main').replaceChildren(el('section', {}, el('h2', { textContent: '조사와 응답을 모두 지웠습니다' }), el('a', { className: 'btn', href: '/', textContent: '처음으로' }))); });
+load();
+</script>
+</body>
+</html>

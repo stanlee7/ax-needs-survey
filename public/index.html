@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 업무 수요조사 | 에이전엘</title>
+<meta name="description" content="직원에게 3분만 물어보면 부서별 업무 지도와 품의용 보고서가 나옵니다. 이름과 회사명을 받지 않는 무료 도구.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23254ef0%27/%3E%3Cpath d=%27M8 22V10h4v12zm6 0V14h4v8zm6 0v-5h4v5z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/">에이전엘<small>AI 업무 수요조사</small></a>
+  <a class="toplink" href="https://agenaile.com/" target="_blank" rel="noopener">agenaile.com</a>
+</div></header>
+
+<main class="wrap">
+  <section>
+    <div class="eyebrow">무료, 가입 없음</div>
+    <h1>AI 교육을 어디부터 할지, 직원에게 3분만 물어보세요</h1>
+    <p class="lead">링크 하나를 돌리면 「시간이 많이 드는 반복 업무」가 모입니다. 부서별 업무 지도와 품의서에 붙일 보고서가 바로 나옵니다.</p>
+    <div class="row">
+      <a class="btn primary" href="#make">조사 만들기</a>
+      <a class="btn" href="/r/demo">예시 보고서 먼저 보기</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>이렇게 씁니다</h2>
+    <div class="grid3">
+      <div class="card"><span class="step-no">1</span><h3>조사 만들기, 1분</h3><p class="muted">부서 이름만 적으면 응답 링크와 QR이 나옵니다.</p></div>
+      <div class="card"><span class="step-no">2</span><h3>직원 응답, 3분</h3><p class="muted">익명으로 반복 업무 3개와 걸리는 시간을 고릅니다. 시험이 아닙니다.</p></div>
+      <div class="card"><span class="step-no">3</span><h3>보고서 받기</h3><p class="muted">먼저 바꿀 업무 10개, 부서별 지도, 권장 교육 구성을 인쇄하거나 PDF로 저장합니다.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>받는 정보와 받지 않는 정보</h2>
+    <div class="grid2">
+      <div class="card"><h3>받는 것</h3><ul class="plain">
+        <li>부서, 직무 묶음, AI 사용 정도</li>
+        <li>반복 업무와 걸리는 시간</li>
+        <li>걱정되는 점, 교육에 바라는 점(선택)</li>
+      </ul></div>
+      <div class="card"><h3>받지 않는 것</h3><ul class="plain">
+        <li>이름, 사번, 메일, 전화번호, 회사명</li>
+        <li>로그인 정보, 방문 추적</li>
+        <li>개인별 점수나 평가</li>
+      </ul></div>
+    </div>
+    <p class="muted" style="margin-top:14px">응답이 5명 미만인 부서는 따로 보여 주지 않고 합칩니다. 조사는 만든 지 30일 뒤 마감되고, 마감 90일 뒤 응답과 함께 자동으로 지워집니다. 담당자가 바로 지울 수도 있습니다. 응답은 AI 학습이나 다른 용도로 쓰지 않으며, 에이전엘은 담당자가 결과 주소를 직접 보여 주기 전에는 결과를 열어 보지 않습니다.</p>
+  </section>
+
+  <section id="make">
+    <h2>조사 만들기</h2>
+    <form id="f" class="card" autocomplete="off">
+      <div class="grid2">
+        <div>
+          <label class="f" for="size">조직 규모</label>
+          <select id="size"><option>50명 미만</option><option>50~299명</option><option selected>300~999명</option><option>1,000명 이상</option></select>
+        </div>
+        <div>
+          <label class="f" for="industry">업종</label>
+          <select id="industry"><option>제조</option><option>서비스</option><option>금융</option><option>공공, 기관</option><option>교육</option><option>IT</option><option>기타</option></select>
+        </div>
+      </div>
+      <label class="f" for="headcount">응답 대상 인원<small>선택. 적으면 응답률이 나옵니다</small></label>
+      <input id="headcount" type="number" min="0" max="100000" inputmode="numeric" placeholder="예: 120">
+      <label class="f" for="depts">부서 이름<small>한 줄에 하나씩, 30개까지</small></label>
+      <textarea id="depts" placeholder="경영지원&#10;영업&#10;생산관리&#10;품질"></textarea>
+      <div class="hp" aria-hidden="true"><label>website<input id="website" type="text" tabindex="-1"></label></div>
+      <p class="muted">회사명은 적지 않습니다. 부서 이름에도 사람 이름을 넣지 마세요.</p>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn primary" id="go" type="submit">응답 링크 만들기</button>
+    </form>
+
+    <div id="done" class="card" hidden style="margin-top:16px">
+      <h2>조사가 만들어졌습니다</h2>
+      <h3>1. 직원에게 보낼 응답 링크</h3>
+      <div class="linkbox"><code id="slink"></code><button class="btn small" type="button" data-copy="slink">복사</button></div>
+      <div id="qr" style="margin:12px 0"></div>
+      <h3 style="margin-top:18px">2. 담당자만 보는 결과 주소</h3>
+      <div class="linkbox"><code id="rlink"></code><button class="btn small" type="button" data-copy="rlink">복사</button></div>
+      <p class="notice warn" style="margin-top:12px">이 주소가 결과를 여는 유일한 열쇠입니다. 잃어버리면 다시 찾을 수 없으니 지금 복사해서 저장하세요. 다른 사람에게 보내면 그 사람도 결과를 봅니다.</p>
+      <a class="btn primary" id="open" href="#">결과 화면 열기</a>
+    </div>
+
+    <div id="mine" class="card" hidden style="margin-top:16px">
+      <h3>이 브라우저에서 만든 조사</h3>
+      <ul class="plain" id="minelist"></ul>
+    </div>
+  </section>
+</main>
+
+<footer class="site"><div class="wrap">
+  에이전엘 AI 업무 수요조사. 기업의 AI 활용을 교육하고, 실제 업무를 AI Agent와 자동화로 전환합니다. <a href="https://agenaile.com/" target="_blank" rel="noopener">agenaile.com</a>
+</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const KEY = 'axns.surveys';
+function saved() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } }
+function remember(item) { try { localStorage.setItem(KEY, JSON.stringify([item, ...saved()].slice(0, 20))); } catch {} }
+function showMine() {
+  const list = saved();
+  if (!list.length) return;
+  $('mine').hidden = false;
+  $('minelist').replaceChildren(...list.map((s) => {
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = `/r/${s.id}#${s.token}`;
+    a.textContent = `${s.date} 만든 조사 (${s.depts}개 부서)`;
+    li.append(a);
+    return li;
+  }));
+}
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  const text = $(b.dataset.copy).textContent;
+  try { await navigator.clipboard.writeText(text); b.textContent = '복사됨'; } catch { b.textContent = '직접 복사하세요'; }
+  setTimeout(() => (b.textContent = '복사'), 1500);
+});
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('err').textContent = '';
+  const depts = $('depts').value.split(/[\n,]/).map((s) => s.trim()).filter(Boolean);
+  if (!depts.length) { $('err').textContent = '부서 이름을 하나 이상 적어 주세요.'; $('depts').focus(); return; }
+  $('go').disabled = true;
+  try {
+    const res = await fetch('/api/surveys', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ size: $('size').value, industry: $('industry').value, headcount: $('headcount').value, depts, website: $('website').value }),
+    });
+    const d = await res.json();
+    if (!res.ok || !d.id) throw new Error(d.error || '만들지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+    const s = `${location.origin}/s/${d.id}`;
+    const r = `${location.origin}/r/${d.id}#${d.token}`;
+    $('slink').textContent = s;
+    $('rlink').textContent = r;
+    $('open').href = r;
+    $('qr').replaceChildren();
+    if (window.QRCode) new QRCode($('qr'), { text: s, width: 148, height: 148 });
+    $('done').hidden = false;
+    $('f').hidden = true;
+    remember({ id: d.id, token: d.token, date: new Date().toLocaleDateString('ko-KR'), depts: depts.length });
+    showMine();
+    $('done').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    $('err').textContent = err.message;
+  } finally {
+    $('go').disabled = false;
+  }
+});
+showMine();
+</script>
+</body>
+</html>

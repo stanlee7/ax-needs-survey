@@ -1,0 +1,18 @@
+{
+  "name": "ax-needs-survey",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "wrangler dev --port 8799",
+    "deploy": "wrangler deploy",
+    "test": "node test/flow.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "description": "AI 업무 수요조사: 직원에게 3분 묻고 부서별 업무 지도와 품의용 보고서를 받는 도구",
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  },
+  "private": true,
+  "type": "module"
+}

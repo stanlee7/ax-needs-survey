@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>업무 수요조사 응답</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23254ef0%27/%3E%3Cpath d=%27M8 22V10h4v12zm6 0V14h4v8zm6 0v-5h4v5z%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap"><span class="brand">AI 업무 수요조사</span><span class="toplink">익명, 약 3분</span></div></header>
+
+<main class="wrap" style="max-width:640px">
+  <section id="loading"><p class="muted">불러오는 중입니다.</p></section>
+
+  <section id="closed" hidden>
+    <h2 id="closedTitle">마감된 조사입니다</h2>
+    <p class="muted" id="closedMsg">응답 기간이 끝났습니다. 담당자에게 문의해 주세요.</p>
+  </section>
+
+  <section id="form" hidden>
+    <h1 style="font-size:28px">어떤 일에 시간이 가장 많이 드나요?</h1>
+    <p class="lead" style="font-size:16px">시험이 아닙니다. 이름을 묻지 않고, 누가 답했는지 알 수 없게 부서 단위로만 모읍니다.</p>
+
+    <form id="f" autocomplete="off">
+      <label class="f" for="dept">1. 소속 부서</label>
+      <select id="dept" required><option value="">선택하세요</option></select>
+
+      <label class="f">2. 하는 일에 가장 가까운 것</label>
+      <div class="chips" id="jobs"></div>
+
+      <label class="f">3. 지금 AI 도구(ChatGPT 등)를 쓰는 정도</label>
+      <div class="chips" id="aiuse"></div>
+
+      <label class="f">4. 시간이 많이 드는 반복 업무<small>3개까지</small></label>
+      <div id="tasks"></div>
+      <div class="catname">목록에 없으면 직접 적기</div>
+      <div class="row"><input id="custom" type="text" maxlength="30" placeholder="예: 출장 정산" style="flex:1;min-width:0"><button class="btn small" type="button" id="addCustom">추가</button></div>
+      <p class="muted">사람 이름이나 고객 정보는 적지 마세요.</p>
+
+      <div id="detail"></div>
+
+      <label class="f">7. AI를 쓸 때 걱정되는 점<small>여러 개 가능</small></label>
+      <div class="chips" id="worries"></div>
+
+      <label class="f" for="wish">8. 교육에서 꼭 다뤘으면 하는 것<small>선택</small></label>
+      <textarea id="wish" maxlength="200" placeholder="이름이나 고객 정보는 적지 마세요"></textarea>
+
+      <div class="hp" aria-hidden="true"><label>website<input id="website" type="text" tabindex="-1"></label></div>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn primary" id="go" type="submit" style="width:100%">응답 보내기</button>
+      <p class="muted" style="margin-top:12px">응답은 조사 마감 90일 뒤 자동으로 지워지며, AI 학습이나 다른 용도로 쓰지 않습니다.</p>
+    </form>
+  </section>
+
+  <section id="thanks" hidden>
+    <h1 style="font-size:28px">응답이 접수됐습니다</h1>
+    <p class="lead" style="font-size:16px">고맙습니다. 이 창은 닫으셔도 됩니다.</p>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const id = location.pathname.split('/').filter(Boolean)[1] || '';
+const picked = new Map(); // 업무 이름 -> {perWeek, minutes, rule}
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+function chip(group, type, value, label, checked) {
+  const input = el('input', { type, name: group, value });
+  if (checked) input.checked = true;
+  return el('label', { className: 'chip' }, input, el('span', { textContent: label }));
+}
+function sel(options, value, onchange) {
+  const s = el('select');
+  for (const [v, t] of options) s.append(el('option', { value: v, textContent: t, selected: String(v) === String(value) }));
+  s.addEventListener('change', () => onchange(s.value));
+  return s;
+}
+function renderDetail() {
+  const box = $('detail');
+  box.replaceChildren();
+  if (!picked.size) return;
+  box.append(el('label', { className: 'f', textContent: '5, 6. 고른 업무는 얼마나 자주, 얼마나 걸리나요?' }));
+  for (const [name, v] of picked) {
+    const card = el('div', { className: 'card' });
+    card.style.marginBottom = '10px';
+    card.append(el('h3', { textContent: name }));
+    const grid = el('div', { className: 'grid3' });
+    const field = (label, node) => el('div', {}, el('div', { className: 'muted', textContent: label }), node);
+    grid.append(
+      field('일주일에', sel([[1, '1번'], [2, '2번'], [3, '3번'], [5, '5번(매일)'], [10, '10번'], [20, '20번 이상']], v.perWeek, (x) => (v.perWeek = +x))),
+      field('한 번에', sel([[10, '10분'], [15, '15분'], [30, '30분'], [60, '1시간'], [120, '2시간'], [240, '반나절']], v.minutes, (x) => (v.minutes = +x))),
+      field('하는 방식이', sel([[5, '매번 거의 같다'], [4, '대체로 같다'], [3, '반반'], [2, '자주 달라진다'], [1, '매번 다르다']], v.rule, (x) => (v.rule = +x))),
+    );
+    card.append(grid);
+    box.append(card);
+  }
+}
+function syncLimit() {
+  const full = picked.size >= 3;
+  document.querySelectorAll('#tasks input').forEach((i) => { if (!i.checked) i.disabled = full; });
+  $('addCustom').disabled = full;
+  $('custom').disabled = full;
+}
+function toggleTask(name, on) {
+  if (on) { if (picked.size >= 3) return false; picked.set(name, { perWeek: 3, minutes: 30, rule: 3 }); }
+  else picked.delete(name);
+  renderDetail(); syncLimit();
+  return true;
+}
+
+async function start() {
+  try {
+    const [sv, cat] = await Promise.all([fetch(`/api/surveys/${id}`).then((r) => r.json()), fetch('/api/catalog').then((r) => r.json())]);
+    $('loading').hidden = true;
+    if (sv.error) { $('closed').hidden = false; $('closedTitle').textContent = '조사를 찾을 수 없습니다'; $('closedMsg').textContent = '링크를 다시 확인해 주세요.'; return; }
+    if (sv.demo) { $('closed').hidden = false; $('closedTitle').textContent = '예시 조사입니다'; $('closedMsg').textContent = '예시 조사는 응답을 받지 않습니다.'; return; }
+    if (sv.closed) { $('closed').hidden = false; return; }
+    for (const d of sv.depts) $('dept').append(el('option', { value: d, textContent: d }));
+    cat.jobs.forEach((j, i) => $('jobs').append(chip('job', 'radio', j, j, i === 0)));
+    cat.aiUse.forEach((a, i) => $('aiuse').append(chip('aiuse', 'radio', i, a, i === 0)));
+    cat.worries.forEach((w) => $('worries').append(chip('worry', 'checkbox', w, w)));
+    for (const c of cat.categories) {
+      const items = cat.tasks.filter((t) => t.cat === c);
+      if (!items.length) continue;
+      const chips = el('div', { className: 'chips' });
+      for (const t of items) {
+        const node = chip('task', 'checkbox', t.name, t.name);
+        node.querySelector('input').addEventListener('change', (e) => { if (!toggleTask(t.name, e.target.checked)) e.target.checked = false; });
+        chips.append(node);
+      }
+      $('tasks').append(el('div', { className: 'catname', textContent: c }), chips);
+    }
+    $('form').hidden = false;
+  } catch {
+    $('loading').firstElementChild.textContent = '불러오지 못했습니다. 새로 고침해 주세요.';
+  }
+}
+$('addCustom').addEventListener('click', () => {
+  const name = $('custom').value.trim().slice(0, 30);
+  if (!name || picked.has(name)) return;
+  if (toggleTask(name, true)) $('custom').value = '';
+});
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('err').textContent = '';
+  if (!$('dept').value) { $('err').textContent = '부서를 선택해 주세요.'; $('dept').focus(); return; }
+  if (!picked.size) { $('err').textContent = '업무를 하나 이상 골라 주세요.'; return; }
+  const body = {
+    dept: $('dept').value,
+    job: document.querySelector('input[name=job]:checked')?.value,
+    aiUse: document.querySelector('input[name=aiuse]:checked')?.value,
+    tasks: [...picked].map(([name, v]) => ({ name, ...v })),
+    worries: [...document.querySelectorAll('input[name=worry]:checked')].map((i) => i.value),
+    wish: $('wish').value,
+    website: $('website').value,
+  };
+  $('go').disabled = true;
+  try {
+    const res = await fetch(`/api/surveys/${id}/responses`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || '보내지 못했습니다. 다시 시도해 주세요.');
+    $('form').hidden = true; $('thanks').hidden = false; window.scrollTo(0, 0);
+  } catch (err) { $('err').textContent = err.message; $('go').disabled = false; }
+});
+start();
+</script>
+</body>
+</html>
